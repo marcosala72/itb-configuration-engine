@@ -33,7 +33,7 @@ function renderChanges(){const entries=Object.entries(drafts);el('changeFeed').i
 
 
 /* ADMIN I18N IT-EN START */
-let adminLanguage=localStorage.getItem('itb-admin-language-v2')||'it';
+let adminLanguage=localStorage.getItem('itb-admin-language-v3')||'it';
 const ADMIN_IT={
 'ADMIN WORKSPACE':'AREA AMMINISTRATIVA','DRAFT ENVIRONMENT':'AMBIENTE BOZZA','CATALOG MANAGEMENT':'GESTIONE CATALOGO',
 'Catalog status':'Stato catalogo','Products & prices':'Prodotti e prezzi','Boat configurations':'Configurazioni imbarcazione','Rules':'Regole','Excel imports':'Importazioni Excel',
@@ -61,6 +61,49 @@ Object.assign(ADMIN_IT,{
 'Review changes':'Rivedi modifiche','Publish':'Pubblica','What should happen?':'Cosa deve accadere?','One option requires another':'Un opzione richiede un altra','Two options cannot be combined':'Due opzioni non possono essere combinate','Only one option can be selected in a group':'Nel gruppo puo essere selezionata una sola opzione','At least one option must be selected':'Deve essere selezionata almeno un opzione','Two product families cannot be combined':'Due famiglie di prodotti non possono essere combinate','An option is available only under certain conditions':'Un opzione e disponibile solo in determinate condizioni',
 'Search component or group':'Cerca componente o gruppo','Test rule':'Verifica regola','Save to draft':'Salva in bozza','Preview differences':'Anteprima differenze','Validate import':'Valida importazione','Import to draft':'Importa nella bozza','Yes':'Si','No':'No','each':'cad.'
 });
+
+Object.assign(ADMIN_IT,{
+  'Overview':'Panoramica','Catalog status':'Stato catalogo','Products & prices':'Prodotti e prezzi',
+  'Boat configurations':'Configurazioni imbarcazione','Rules':'Regole','Excel imports':'Importazioni Excel',
+  'Published version':'Versione pubblicata','Draft changes':'Modifiche in bozza','Validation errors':'Errori di validazione',
+  'Last published':'Ultima pubblicazione','Models':'Modelli','Components':'Componenti','Active rules':'Regole attive',
+  'Catalog management':'Gestione catalogo','Draft environment':'Ambiente bozza','Local draft':'Bozza locale',
+  'Review changes':'Rivedi modifiche','Validate draft':'Valida bozza','Save draft':'Salva bozza',
+  'Discard draft':'Scarta bozza','Export draft':'Esporta bozza','Publish':'Pubblica',
+  'Search products':'Cerca prodotti','All families':'Tutte le famiglie','Only changed':'Solo modificati',
+  'New product':'Nuovo prodotto','Product':'Prodotto','Products':'Prodotti','Price':'Prezzo','Master price':'Prezzo principale',
+  'Used in':'Utilizzato in','Active':'Attivo','Actions':'Azioni','Details':'Dettagli','Code':'Codice',
+  'Family':'Famiglia','Unit':'Unita','Image':'Immagine','Availability':'Disponibilita','Enabled':'Abilitato',
+  'Section':'Sezione','Order':'Ordine','Price source':'Origine prezzo','Effective price':'Prezzo effettivo',
+  'Model-specific':'Specifico per modello','Move up':'Sposta su','Move down':'Sposta giu',
+  'Configuration rules':'Regole di configurazione','Rule management':'Gestione regole','New rule':'Nuova regola',
+  'Rule type':'Tipo regola','Source':'Origine','Target':'Destinazione','Message':'Messaggio','Status':'Stato',
+  'Edit':'Modifica','Disable':'Disattiva','Delete':'Elimina','Test':'Verifica','Close':'Chiudi',
+  'Cancel':'Annulla','Save':'Salva','Revert':'Ripristina','Search':'Cerca','Group':'Gruppo',
+  'Excel imports':'Importazioni Excel','Import catalog updates from a controlled Excel file.':'Importa gli aggiornamenti del catalogo da un file Excel controllato.',
+  'Drop Excel file here or click to browse':'Trascina qui il file Excel oppure fai clic per selezionarlo',
+  'Staged':'In preparazione','Preview differences':'Anteprima differenze','Validate import':'Valida importazione',
+  'Import to draft':'Importa nella bozza','What should happen?':'Cosa deve accadere?',
+  'One option requires another':'Un opzione richiede un altra','Two options cannot be combined':'Due opzioni non possono essere combinate',
+  'Only one option can be selected in a group':'Nel gruppo puo essere selezionata una sola opzione',
+  'At least one option must be selected':'Deve essere selezionata almeno una opzione',
+  'Two product families cannot be combined':'Due famiglie di prodotti non possono essere combinate',
+  'An option is available only under certain conditions':'Una opzione e disponibile solo in determinate condizioni',
+  'Search component or group':'Cerca componente o gruppo','Test rule':'Verifica regola','Save to draft':'Salva in bozza',
+  'Draft saved locally':'Bozza salvata in locale','Draft validation passed':'Validazione della bozza completata',
+  'Draft rule added':'Regola aggiunta alla bozza','Draft rule test passed':'Verifica della regola in bozza superata',
+  'No product draft changes. Published products and this draft are aligned.':'Nessuna modifica prodotto in bozza. I prodotti pubblicati e la bozza sono allineati.',
+  'Ready for server-side parsing, validation and difference preview.':'Pronto per elaborazione lato server, validazione e anteprima delle differenze.',
+  'Select source and target':'Seleziona origine e destinazione','Select a source':'Seleziona una origine',
+  'Select target items':'Seleziona gli elementi di destinazione','Generated after selecting products':'Generato dopo la selezione dei prodotti',
+  'When this option is selected':'Quando questa opzione e selezionata','At least one of these must be selected':'Deve essere selezionata almeno una di queste opzioni',
+  'First option or group':'Prima opzione o gruppo','Cannot be combined with':'Non puo essere combinata con',
+  'Product family / group':'Famiglia prodotto / gruppo','Members of the group':'Elementi del gruppo',
+  'Required group':'Gruppo obbligatorio','First product family':'Prima famiglia prodotto','Second product family':'Seconda famiglia prodotto',
+  'Selected equipment':'Dotazione selezionata','Published products':'Prodotti pubblicati','Enabled products':'Prodotti abilitati',
+  'Master':'Principale','Yes':'Si','No':'No','each':'cad.','IF:':'SE:','THEN:':'ALLORA:','MESSAGE:':'MESSAGGIO:'
+});
+
 function adminItalianText(raw){
   const leading=raw.match(/^\s*/)[0],trailing=raw.match(/\s*$/)[0],text=raw.trim();
   if(!text)return raw;
@@ -89,11 +132,18 @@ function installAdminLanguageToggle(){
   if(el('adminLanguageToggle'))return;
   const host=document.createElement('div');host.id='adminLanguageToggle';host.innerHTML='<button type="button" data-lang="it">IT</button><button type="button" data-lang="en">EN</button>';
   const style=document.createElement('style');style.textContent='#adminLanguageToggle{position:fixed;right:18px;top:56px;z-index:1000;display:inline-flex;border:1px solid #8e8b83;background:#fff}#adminLanguageToggle button{height:32px;min-width:42px;padding:0 10px;border:0;border-right:1px solid #8e8b83;background:#fff;color:#111;font:700 11px Arial,sans-serif;letter-spacing:1px;cursor:pointer}#adminLanguageToggle button:last-child{border-right:0}#adminLanguageToggle button.active{background:#111;color:#fff}#adminLanguageToggle button:focus-visible{outline:2px solid #3c70a4;outline-offset:2px}';document.head.appendChild(style);
-  host.addEventListener('click',event=>{const button=event.target.closest('button[data-lang]');if(!button)return;adminLanguage=button.dataset.lang;localStorage.setItem('itb-admin-language-v2',adminLanguage);renderAll();translateAdminNode()});
+  host.addEventListener('click',event=>{const button=event.target.closest('button[data-lang]');if(!button)return;adminLanguage=button.dataset.lang;localStorage.setItem('itb-admin-language-v3',adminLanguage);renderAll();translateAdminNode()});
   document.body.appendChild(host);updateAdminLanguageToggle();
 }
-function wrapAdminRender(name){const original=window[name];if(typeof original!=='function')return;window[name]=function(){const result=original.apply(this,arguments);queueMicrotask(()=>translateAdminNode());return result}}
-['renderAll','renderComponents','renderModels','renderRules','renderChanges','renderPreview','renderChips','updateLabels','showPicker'].forEach(wrapAdminRender);
+let adminTranslationQueued=false;
+function scheduleAdminTranslation(){
+  if(adminTranslationQueued)return;
+  adminTranslationQueued=true;
+  setTimeout(()=>{adminTranslationQueued=false;translateAdminNode();},0);
+}
+document.addEventListener('click',scheduleAdminTranslation,true);
+document.addEventListener('change',scheduleAdminTranslation,true);
+document.addEventListener('input',scheduleAdminTranslation,true);
 /* ADMIN I18N IT-EN END */
 
-init().then(()=>{installAdminLanguageToggle();translateAdminNode()}).catch(e=>{console.error(e);toast(e.message)});
+init().then(()=>{installAdminLanguageToggle();translateAdminNode();setTimeout(translateAdminNode,50)}).catch(e=>{console.error(e);toast(e.message)});
