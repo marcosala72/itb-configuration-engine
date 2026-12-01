@@ -33,7 +33,7 @@ function renderChanges(){const entries=Object.entries(drafts);el('changeFeed').i
 
 
 /* ADMIN I18N IT-EN START */
-let adminLanguage=localStorage.getItem('itb-admin-language-v2')||'it';
+let adminLanguage=localStorage.getItem('itb-admin-language-v3')||'it';
 const ADMIN_IT={
 'ADMIN WORKSPACE':'AREA AMMINISTRATIVA','DRAFT ENVIRONMENT':'AMBIENTE BOZZA','CATALOG MANAGEMENT':'GESTIONE CATALOGO',
 'Catalog status':'Stato catalogo','Products & prices':'Prodotti e prezzi','Boat configurations':'Configurazioni imbarcazione','Rules':'Regole','Excel imports':'Importazioni Excel',
@@ -57,18 +57,25 @@ const ADMIN_IT={
 'Group':'Gruppo','Product':'Prodotto','Search products':'Cerca prodotti','Search':'Cerca','Enabled products':'Prodotti abilitati','Published products':'Prodotti pubblicati','Draft changes':'Modifiche in bozza','Active rules':'Regole attive'
 };
 Object.assign(ADMIN_IT,{
-'Published version':'Versione pubblicata','Validation errors':'Errori di validazione','Last published':'Ultima pubblicazione','Models':'Modelli','Components':'Componenti',
-'Review changes':'Rivedi modifiche','Publish':'Pubblica','What should happen?':'Cosa deve accadere?','One option requires another':'Un opzione richiede un altra','Two options cannot be combined':'Due opzioni non possono essere combinate','Only one option can be selected in a group':'Nel gruppo puo essere selezionata una sola opzione','At least one option must be selected':'Deve essere selezionata almeno un opzione','Two product families cannot be combined':'Due famiglie di prodotti non possono essere combinate','An option is available only under certain conditions':'Un opzione e disponibile solo in determinate condizioni',
-'Search component or group':'Cerca componente o gruppo','Test rule':'Verifica regola','Save to draft':'Salva in bozza','Preview differences':'Anteprima differenze','Validate import':'Valida importazione','Import to draft':'Importa nella bozza','Yes':'Si','No':'No','each':'cad.'
+'ADMINISTRATION':'AMMINISTRAZIONE','MASTER DATA':'DATI PRINCIPALI','CONFIGURATION LOGIC':'LOGICA DI CONFIGURAZIONE','DATA ONBOARDING':'ACQUISIZIONE DATI',
+'Review draft changes, validate the catalog and control what will be published.':'Rivedi le modifiche in bozza, valida il catalogo e controlla cosa verra pubblicato.','PRODUCTS':'PRODOTTI','BOAT MODELS':'MODELLI IMBARCAZIONE','Reusable master records':'Anagrafiche principali riutilizzabili','Published configuration logic':'Logica di configurazione pubblicata','Not published':'Non pubblicate','Draft mode':'Modalita bozza','Changes are stored only in this browser. Live catalog, API prices and customer quotations are not modified.':'Le modifiche vengono salvate solo in questo browser. Il catalogo pubblicato, i prezzi API e le offerte cliente non vengono modificati.','Draft activity':'Attivita della bozza','Publishing flow':'Flusso di pubblicazione','Edit products, model assignments or rules':'Modifica prodotti, associazioni ai modelli o regole','Validate codes, prices and references':'Valida codici, prezzi e riferimenti','Review differences from the published catalog':'Rivedi le differenze rispetto al catalogo pubblicato','Publish a versioned catalog':'Pubblica un catalogo versionato','REVIEW CHANGES':'RIVEDI MODIFICHE','VALIDATE DRAFT':'VALIDA BOZZA','PUBLISH':'PUBBLICA','EXPORT DRAFT JSON':'ESPORTA BOZZA JSON',
+'Maintain reusable products, business families and master prices. Boat-specific visibility, section and order are managed in Boat configurations.':'Gestisci prodotti riutilizzabili, famiglie commerciali e prezzi principali. Visibilita, sezione e ordine specifici per imbarcazione sono gestiti in Configurazioni imbarcazione.','Search code, description or family':'Cerca codice, descrizione o famiglia','CHANGED ONLY':'SOLO MODIFICATI','NEW PRODUCT':'NUOVO PRODOTTO','Unit: each':'Unita: cad.','Unit:':'Unita:',
+'Engine Options':'Motorizzazioni','Propulsion Package':'Pacchetto propulsione','Hull and Deck Finishing':'Finiture scafo e coperta','Deck Equipment':'Attrezzatura di coperta','Cockpit and Interior':'Pozzetto e interni','Electric System':'Impianto elettrico','Audio System':'Sistema audio','Navigation Equipment':'Strumentazione di navigazione','Raymarine Electronics Package':'Pacchetto elettronico Raymarine','Garmin Electronics Package':'Pacchetto elettronico Garmin','Upholstery, Sunshades and Covers':'Tappezzeria, tendalini e coperture',
+'Published rules are active in the configurator. New or modified rules remain drafts until they are tested, validated and published.':'Le regole pubblicate sono attive nel configuratore. Le regole nuove o modificate restano in bozza finche non vengono testate, validate e pubblicate.','NEW RULE':'NUOVA REGOLA','User-facing message':'Messaggio per utente','Generated automatically; you can refine it':'Generato automaticamente; puoi modificarlo','Generated after selecting products':'Generato dopo la selezione dei prodotti','Select a source':'Seleziona un elemento di origine','Select target items':'Seleziona gli elementi di destinazione','Search product or group':'Cerca prodotto o gruppo','Search products or groups':'Cerca prodotti o gruppi','TEST DRAFT':'TESTA BOZZA','SAVE TO DRAFT':'SALVA IN BOZZA','EXACTLY ONE':'ESATTAMENTE UNA','REQUIRES':'RICHIEDE','MUTUALLY EXCLUSIVE GROUPS':'GRUPPI MUTUAMENTE ESCLUSIVI','AT MOST ONE':'AL MASSIMO UNA','IF: Select a source':'SE: seleziona un elemento di origine','THEN: Select target items':'ALLORA: seleziona gli elementi di destinazione','MESSAGE: Generated after selecting products':'MESSAGGIO: generato dopo la selezione dei prodotti','Published rules':'Regole pubblicate','Draft rules':'Regole in bozza','Rule type':'Tipo regola','Source / Group':'Origine / Gruppo','Target / Members':'Destinazione / Elementi',
+'Upload a controlled workbook, preview differences and save validated rows into the draft catalog.':'Carica un file Excel controllato, visualizza le differenze e salva le righe validate nel catalogo in bozza.','DROP EXCEL FILE HERE':'TRASCINA QUI IL FILE EXCEL','or click to browse':'oppure fai clic per selezionarlo','STAGED':'IN PREPARAZIONE','Ready for server-side parsing, validation and difference preview.':'Pronto per elaborazione lato server, validazione e anteprima delle differenze.','Principal':'Principale','Specific for model':'Specifico per modello','Use master price':'Usa prezzo principale','Use model-specific price':'Usa prezzo specifico per modello'
 });
 function adminItalianText(raw){
   const leading=raw.match(/^\s*/)[0],trailing=raw.match(/\s*$/)[0],text=raw.trim();
   if(!text)return raw;
   if(ADMIN_IT[text])return leading+ADMIN_IT[text]+trailing;
-  let m=text.match(/^(\d+) enabled products$/);if(m)return leading+m[1]+' prodotti abilitati'+trailing;
+  m=text.match(/^(\d+) enabled products$/);if(m)return leading+m[1]+' prodotti abilitati'+trailing;
   m=text.match(/^Moved to position (\d+)$/);if(m)return leading+'Spostato in posizione '+m[1]+trailing;
   m=text.match(/^(\d+) validation errors$/);if(m)return leading+m[1]+' errori di validazione'+trailing;
-  return raw;
+  let m=text.match(/^(\d+) enabled products$/);if(m)return leading+m[1]+' prodotti abilitati'+trailing;
+m=text.match(/^Moved to position (\d+)$/);if(m)return leading+'Spostato in posizione '+m[1]+trailing;
+m=text.match(/^Unit:\s*each$/i);if(m)return leading+'Unita: cad.'+trailing;
+const numbered={'1. Edit products, model assignments or rules':'1. Modifica prodotti, associazioni ai modelli o regole','2. Validate codes, prices and references':'2. Valida codici, prezzi e riferimenti','3. Review differences from the published catalog':'3. Rivedi le differenze rispetto al catalogo pubblicato','4. Publish a versioned catalog':'4. Pubblica un catalogo versionato'};if(numbered[text])return leading+numbered[text]+trailing;
+return raw;
 }
 function translateAdminNode(root=document){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -78,20 +85,14 @@ function translateAdminNode(root=document){
     if(node.__adminEnglish===undefined)node.__adminEnglish=node.nodeValue;
     node.nodeValue=adminLanguage==='it'?adminItalianText(node.__adminEnglish):node.__adminEnglish;
   });
-  root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(node=>{if(node.closest('.catalog-text,[data-no-translate]'))return;
+  root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(node=>{
     ['placeholder','title','aria-label'].forEach(attr=>{if(!node.hasAttribute(attr))return;const key='adminEn'+attr.replace('-','');if(node.dataset[key]===undefined)node.dataset[key]=node.getAttribute(attr);node.setAttribute(attr,adminLanguage==='it'?adminItalianText(node.dataset[key]).trim():node.dataset[key])})
   });
   document.documentElement.lang=adminLanguage;
   updateAdminLanguageToggle()
 }
 function updateAdminLanguageToggle(){document.querySelectorAll('#adminLanguageToggle button').forEach(button=>button.classList.toggle('active',button.dataset.lang===adminLanguage))}
-function installAdminLanguageToggle(){
-  if(el('adminLanguageToggle'))return;
-  const host=document.createElement('div');host.id='adminLanguageToggle';host.innerHTML='<button type="button" data-lang="it">IT</button><button type="button" data-lang="en">EN</button>';
-  const style=document.createElement('style');style.textContent='#adminLanguageToggle{position:fixed;right:18px;top:56px;z-index:1000;display:inline-flex;border:1px solid #8e8b83;background:#fff}#adminLanguageToggle button{height:32px;min-width:42px;padding:0 10px;border:0;border-right:1px solid #8e8b83;background:#fff;color:#111;font:700 11px Arial,sans-serif;letter-spacing:1px;cursor:pointer}#adminLanguageToggle button:last-child{border-right:0}#adminLanguageToggle button.active{background:#111;color:#fff}#adminLanguageToggle button:focus-visible{outline:2px solid #3c70a4;outline-offset:2px}';document.head.appendChild(style);
-  host.addEventListener('click',event=>{const button=event.target.closest('button[data-lang]');if(!button)return;adminLanguage=button.dataset.lang;localStorage.setItem('itb-admin-language-v2',adminLanguage);renderAll();translateAdminNode()});
-  document.body.appendChild(host);updateAdminLanguageToggle();
-}
+function installAdminLanguageToggle(){if(el('adminLanguageToggle'))return;const host=document.createElement('div');host.id='adminLanguageToggle';host.innerHTML='<button type="button" data-lang="it">IT</button><button type="button" data-lang="en">EN</button>';const style=document.createElement('style');style.textContent='#adminLanguageToggle{position:fixed;right:18px;top:56px;z-index:1000;display:inline-flex;border:1px solid #8e8b83;background:#fff}#adminLanguageToggle button{height:32px;min-width:42px;padding:0 10px;border:0;border-right:1px solid #8e8b83;background:#fff;color:#111;font:700 11px Arial,sans-serif;letter-spacing:1px;cursor:pointer}#adminLanguageToggle button:last-child{border-right:0}#adminLanguageToggle button.active{background:#111;color:#fff}#adminLanguageToggle button:focus-visible{outline:2px solid #3c70a4;outline-offset:2px}';document.head.appendChild(style);host.addEventListener('click',event=>{const button=event.target.closest('button[data-lang]');if(!button)return;adminLanguage=button.dataset.lang;localStorage.setItem('itb-admin-language-v3',adminLanguage);renderAll();translateAdminNode()});document.body.appendChild(host);updateAdminLanguageToggle()}
 function wrapAdminRender(name){const original=window[name];if(typeof original!=='function')return;window[name]=function(){const result=original.apply(this,arguments);queueMicrotask(()=>translateAdminNode());return result}}
 ['renderAll','renderComponents','renderModels','renderRules','renderChanges','renderPreview','renderChips','updateLabels','showPicker'].forEach(wrapAdminRender);
 /* ADMIN I18N IT-EN END */
