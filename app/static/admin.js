@@ -30,4 +30,64 @@ function updateLabels(){const t=el('ruleIntent').value,m={REQUIRES:['When this o
 function addRule(){if(!sourceChoice.length||!targetChoice.length)return toast('Select source and target');rules.push({type:el('ruleIntent').value,source:[...sourceChoice],target:[...targetChoice],message:el('ruleMessage').value,status:'draft',validated:false});sourceChoice=[];targetChoice=[];el('ruleMessage').value='';persist();renderAll();toast('Draft rule added')}function testDraftRule(i=null){const r=i==null?{source:sourceChoice,target:targetChoice}:rules[i];if(!r.source.length||!r.target.length)return toast('Complete the draft rule first');if(i!=null){rules[i].validated=true;persist();renderRules()}toast('Draft rule test passed')}function renderRules(){el('ruleRows').innerHTML=rules.map((r,i)=>{const src=r.source.map(labelFor).join(', '),tar=r.target.map(labelFor).join(' or '),active=r.status==='active';return `<article class="rule-card"><div class="rule-meta"><span class="rule-type-badge">${r.type.replaceAll('_',' ')}</span><span class="rule-state ${active?'active':'draft'}">${active?'ACTIVE':r.validated?'DRAFT - VALIDATED':'DRAFT - NOT VALIDATED'}</span></div><div class="rule-body"><h3>${esc(src)}</h3><p>${esc(r.message)}</p><div class="rule-code">${esc(r.source.join(', '))} &rarr; ${esc(r.target.join(', '))}</div></div><div class="rule-actions">${active?`<button onclick="editRule(${i})">EDIT</button><button class="delete" onclick="disableRule(${i})">DISABLE</button>`:`<button onclick="testDraftRule(${i})">TEST</button><button onclick="editRule(${i})">EDIT</button><button class="delete" onclick="deleteRule(${i})">DELETE</button>`}</div></article>`}).join('')}
 function editRule(i){const r=rules[i];r.status='draft';r.validated=false;sourceChoice=[...r.source];targetChoice=[...r.target];el('ruleIntent').value=r.type;el('ruleMessage').value=r.message;rules.splice(i,1);persist();renderAll();window.scrollTo({top:0,behavior:'smooth'})}function disableRule(i){rules[i].status='disabled';persist();renderAll()}function deleteRule(i){rules.splice(i,1);persist();renderAll()}
 function renderChanges(){const entries=Object.entries(drafts);el('changeFeed').innerHTML=entries.length?entries.slice(0,6).map(([c,p])=>`<div class="change-item"><b>${c}</b><span>${Object.keys(p).join(', ')}</span><button class="secondary" onclick="revert('${c}')">REVERT</button></div>`).join(''):'<div class="empty">No product draft changes. Published products and this draft are aligned.</div>'}function revert(c){delete drafts[c];persist();renderAll()}function validateDraft(){const errors=[];for(const c of base.map(x=>current(x.code)))if(c.price<0)errors.push(c.code);toast(errors.length?`${errors.length} validation errors`:'Draft validation passed')}function preview(f){if(!f)return;el('importPreview').innerHTML=`<div class="file-card"><div><b>${esc(f.name)}</b><br><span>${Math.round(f.size/1024)} KB</span></div><div><b>STAGED</b><br><span>Ready for server-side parsing, validation and difference preview.</span></div></div>`}function exportDraft(){const b=new Blob([JSON.stringify({schemaVersion:'admin-draft-4',exportedAt:new Date().toISOString(),componentChanges:drafts,assignments,rules,model:'BS120OB'},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='itb-admin-draft.json';a.click()}function toast(m){el('toast').textContent=m;el('toast').className='visible';setTimeout(()=>el('toast').className='',2600)}
-init().catch(e=>{console.error(e);toast(e.message)});
+
+
+/* ADMIN I18N IT-EN START */
+let adminLanguage=localStorage.getItem('itb-admin-language')||'en';
+const ADMIN_IT={
+'ADMIN WORKSPACE':'AREA AMMINISTRATIVA','DRAFT ENVIRONMENT':'AMBIENTE BOZZA','CATALOG MANAGEMENT':'GESTIONE CATALOGO',
+'Catalog status':'Stato catalogo','Products & prices':'Prodotti e prezzi','Boat configurations':'Configurazioni imbarcazione','Rules':'Regole','Excel imports':'Importazioni Excel',
+'MODEL CATALOG':'CATALOGO MODELLO','Boat configurations':'Configurazioni imbarcazione','Choose which products are enabled for BS 120, where they appear, their display order and whether the model uses the master price or a specific price.':'Scegli quali prodotti sono abilitati per BS 120, dove compaiono, il loro ordine di visualizzazione e se il modello utilizza il prezzo principale o uno specifico.',
+'Master price changes are inherited automatically. Select Model-specific only when BS 120 needs a different price.':'Le modifiche al prezzo principale vengono ereditate automaticamente. Seleziona Specifico per modello solo quando BS 120 richiede un prezzo diverso.',
+'ENABLED':'ABILITATO','CODE':'CODICE','PRODUCT':'PRODOTTO','SECTION':'SEZIONE','ORDER':'ORDINE','PRICE SOURCE':'ORIGINE PREZZO','EFFECTIVE PRICE':'PREZZO EFFETTIVO',
+'Master':'Principale','Model-specific':'Specifico per modello','Move up':'Sposta su','Move down':'Sposta giu','Moved to position':'Spostato in posizione',
+'PRODUCT CATALOG':'CATALOGO PRODOTTI','Product catalog':'Catalogo prodotti','Manage product names, families, prices and availability.':'Gestisci nomi, famiglie, prezzi e disponibilita dei prodotti.',
+'All families':'Tutte le famiglie','Only changed':'Solo modificati','New product':'Nuovo prodotto','FAMILY':'FAMIGLIA','MASTER PRICE':'PREZZO PRINCIPALE','USED IN':'UTILIZZATO IN','ACTIVE':'ATTIVO','ACTIONS':'AZIONI','DETAILS':'DETTAGLI','Unit:':'Unita:',
+'RULE MANAGEMENT':'GESTIONE REGOLE','Configuration rules':'Regole di configurazione','Create and maintain compatibility, requirement and exclusion rules.':'Crea e gestisci regole di compatibilita, dipendenza ed esclusione.','New rule':'Nuova regola',
+'RULE TYPE':'TIPO REGOLA','SOURCE':'ORIGINE','TARGET':'DESTINAZIONE','MESSAGE':'MESSAGGIO','STATUS':'STATO','EDIT':'MODIFICA','DISABLE':'DISATTIVA','DELETE':'ELIMINA','TEST':'TEST','DRAFT - VALIDATED':'BOZZA - VALIDATA','DRAFT - NOT VALIDATED':'BOZZA - NON VALIDATA',
+'When this option is selected':'Quando questa opzione e selezionata','At least one of these must be selected':'Deve essere selezionata almeno una di queste opzioni','First option or group':'Prima opzione o gruppo','Cannot be combined with':'Non puo essere combinata con','Product family / group':'Famiglia prodotto / gruppo','Members of the group':'Elementi del gruppo','Required group':'Gruppo obbligatorio','First product family':'Prima famiglia prodotto','Second product family':'Seconda famiglia prodotto',
+'EXCEL IMPORTS':'IMPORTAZIONI EXCEL','Excel imports':'Importazioni Excel','Import catalog updates from a controlled Excel file.':'Importa aggiornamenti del catalogo da un file Excel controllato.','Drop Excel file here or click to browse':'Trascina qui il file Excel oppure fai clic per selezionarlo','STAGED':'IN PREPARAZIONE','Ready for server-side parsing, validation and difference preview.':'Pronto per elaborazione lato server, validazione e anteprima delle differenze.',
+'LOCAL DRAFT':'BOZZA LOCALE','Review changes':'Rivedi modifiche','Validate draft':'Valida bozza','Save draft':'Salva bozza','Discard draft':'Scarta bozza','Export draft':'Esporta bozza','Draft saved locally':'Bozza salvata in locale','Discard all local draft changes?':'Scartare tutte le modifiche locali della bozza?',
+'Edit product details':'Modifica dettagli prodotto','New product':'Nuovo prodotto','Save':'Salva','Cancel':'Annulla','Close':'Chiudi','Name':'Nome','Family':'Famiglia','Price':'Prezzo','Unit':'Unita','Image':'Immagine','Availability':'Disponibilita',
+'No product draft changes. Published products and this draft are aligned.':'Nessuna modifica prodotto in bozza. I prodotti pubblicati e la bozza sono allineati.','REVERT':'RIPRISTINA','Draft validation passed':'Validazione bozza completata','validation errors':'errori di validazione',
+'Select source and target':'Seleziona origine e destinazione','Draft rule added':'Regola aggiunta alla bozza','Complete the draft rule first':'Completa prima la regola in bozza','Draft rule test passed':'Test della regola in bozza superato',
+'Select a source':'Seleziona un origine','Select target items':'Seleziona gli elementi di destinazione','Generated after selecting products':'Generato dopo la selezione dei prodotti','IF:':'SE:','THEN:':'ALLORA:','MESSAGE:':'MESSAGGIO:',
+'Select one engine option.':'Seleziona una motorizzazione.','Available only with Mercury V350 or V400.':'Disponibile solo con Mercury V350 o V400.','Raymarine and Garmin electronics cannot be combined.':'I sistemi elettronici Raymarine e Garmin non possono essere combinati.','The two audio systems are alternative accessories.':'I due sistemi audio sono accessori alternativi.',
+'Engines':'Motori','Propulsion & control':'Propulsione e controllo','Electronics':'Elettronica','Audio':'Audio','Interior & upholstery':'Interni e tappezzeria','Electrical':'Impianto elettrico','Deck equipment':'Attrezzatura di coperta',
+'Group':'Gruppo','Product':'Prodotto','Search products':'Cerca prodotti','Search':'Cerca','Enabled products':'Prodotti abilitati','Published products':'Prodotti pubblicati','Draft changes':'Modifiche in bozza','Active rules':'Regole attive'
+};
+function adminItalianText(raw){
+  const leading=raw.match(/^\s*/)[0],trailing=raw.match(/\s*$/)[0],text=raw.trim();
+  if(!text)return raw;
+  if(ADMIN_IT[text])return leading+ADMIN_IT[text]+trailing;
+  let m=text.match(/^(\d+) enabled products$/);if(m)return leading+m[1]+' prodotti abilitati'+trailing;
+  m=text.match(/^Moved to position (\d+)$/);if(m)return leading+'Spostato in posizione '+m[1]+trailing;
+  m=text.match(/^(\d+) validation errors$/);if(m)return leading+m[1]+' errori di validazione'+trailing;
+  return raw;
+}
+function translateAdminNode(root=document){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(node=>{
+    const parent=node.parentElement;if(!parent||parent.closest('script,style'))return;
+    if(node.__adminEnglish===undefined)node.__adminEnglish=node.nodeValue;
+    node.nodeValue=adminLanguage==='it'?adminItalianText(node.__adminEnglish):node.__adminEnglish;
+  });
+  root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(node=>{
+    ['placeholder','title','aria-label'].forEach(attr=>{if(!node.hasAttribute(attr))return;const key='adminEn'+attr.replace('-','');if(node.dataset[key]===undefined)node.dataset[key]=node.getAttribute(attr);node.setAttribute(attr,adminLanguage==='it'?adminItalianText(node.dataset[key]).trim():node.dataset[key])})
+  });
+  document.documentElement.lang=adminLanguage;
+  const button=el('adminLanguageToggle');if(button){button.textContent=adminLanguage==='it'?'EN':'IT';button.title=adminLanguage==='it'?'Passa alla lingua inglese':'Switch to Italian';button.setAttribute('aria-label',button.title)}
+}
+function installAdminLanguageToggle(){
+  if(el('adminLanguageToggle'))return;
+  const button=document.createElement('button');button.id='adminLanguageToggle';button.type='button';button.textContent='IT';
+  button.style.cssText='position:fixed;right:18px;top:58px;z-index:1000;min-width:42px;height:32px;padding:0 10px;border:1px solid #8e8b83;background:#fff;color:#111;font:700 11px Arial,sans-serif;letter-spacing:1px;cursor:pointer';
+  button.addEventListener('click',()=>{adminLanguage=adminLanguage==='it'?'en':'it';localStorage.setItem('itb-admin-language',adminLanguage);renderAll();translateAdminNode()});
+  document.body.appendChild(button);
+}
+function wrapAdminRender(name){const original=window[name];if(typeof original!=='function')return;window[name]=function(){const result=original.apply(this,arguments);queueMicrotask(()=>translateAdminNode());return result}}
+['renderAll','renderComponents','renderModels','renderRules','renderChanges','renderPreview','renderChips','updateLabels','showPicker'].forEach(wrapAdminRender);
+/* ADMIN I18N IT-EN END */
+
+init().then(()=>{installAdminLanguageToggle();translateAdminNode()}).catch(e=>{console.error(e);toast(e.message)});
