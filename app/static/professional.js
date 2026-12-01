@@ -11,10 +11,42 @@ function wire(){el('guidedView').onclick=()=>{persist();location.href='/'};el('p
 function buildGroups(){catalog.groups.forEach(g=>{el('groupFilter').insertAdjacentHTML('beforeend',`<option value="${g.code}">${esc(g.label)}</option>`)});renderSectionNav()}
 function renderSectionNav(){el('proSections').innerHTML=catalog.groups.map(g=>`<button data-group="${g.code}" class="${groupFilter===g.code?'active':''}"><span>${esc(g.label)}</span><small>${catalog.options.filter(o=>o.group===g.code).length}</small></button>`).join('');el('proSections').querySelectorAll('button').forEach(b=>b.onclick=()=>{groupFilter=b.dataset.group;el('groupFilter').value=groupFilter;renderSectionNav();renderRows()})}
 function fillForm(){el('proFirst').value=customer.firstName||'';el('proLast').value=customer.lastName||'';el('proCompany').value=customer.company||'';el('proConfig').value=configurationName;el('proBoatDiscount').value=discounts.boatPct;el('proAccDiscount').value=discounts.accessoriesPct}
-async function evaluate(){result=await api('/api/v1/configurations/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modelCode:'BS120OB',selectedOptions:selected,discounts})});selected=result.selectedOptions;persist();renderRows();renderTotals()}
-function renderRows(){if(!result)return;let rows=result.options.filter(o=>groupFilter==='all'||o.group===groupFilter).filter(o=>{const q=(o.code+' '+o.name+' '+groupName(o.group)).toLowerCase();if(search&&!q.includes(search))return false;if(filter==='selected'&&!o.selected)return false;if(filter==='available'&&(!o.available||o.selected))return false;if(filter==='incompatible'&&o.available)return false;return true});el('proRows').innerHTML=rows.map(o=>{const status=o.selected?'Selected':o.available?'Available':o.disabledReason||'Incompatible';const type=catalog.groups.find(g=>g.code===o.group)?.max===1?'radio':'checkbox';return`<tr class="${o.selected?'selected':''} ${!o.available&&!o.selected?'incompatible':''}" data-code="${o.code}"><td class="select-col"><input class="row-select" type="${type}" ${o.selected?'checked':''} ${!o.available&&!o.selected?'disabled':''}></td><td><strong>${esc(o.name)}</strong><span class="option-code">${esc(o.code)}</span></td><td>${esc(groupName(o.group))}</td><td><span class="status-pill">${esc(status)}</span></td><td class="money">${money(o.price)}</td><td class="money">${o.selected?money(o.price):'—'}</td></tr>`}).join('');el('proEmpty').style.display=rows.length?'none':'block';el('proRows').querySelectorAll('tr').forEach(tr=>{tr.onclick=e=>{if(e.target.disabled)return;toggle(tr.dataset.code)}})}
+function isSingleSelectGroup(groupCode){
+  const group=catalog.groups.find(item=>item.code===groupCode);
+  return Boolean(group && group.max===1);
+}
+function normalizeSingleSelectGroups(codes){
+  const multiple=[];
+  const single=new Map();
+  for(const code of codes||[]){
+    const option=catalog.options.find(item=>item.code===code);
+    if(!option)continue;
+    if(isSingleSelectGroup(option.group)) single.set(option.group,code);
+    else if(!multiple.includes(code)) multiple.push(code);
+  }
+  return [...multiple,...single.values()];
+}
+function canReplaceSingleSelection(option){
+  return Boolean(option && !option.selected && isSingleSelectGroup(option.group));
+}
+async function evaluate(){selected=normalizeSingleSelectGroups(selected);result=await api('/api/v1/configurations/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modelCode:'BS120OB',selectedOptions:selected,discounts})});selected=result.selectedOptions;persist();renderRows();renderTotals()}
+function renderRows(){if(!result)return;let rows=result.options.filter(o=>groupFilter==='all'||o.group===groupFilter).filter(o=>{const q=(o.code+' '+o.name+' '+groupName(o.group)).toLowerCase();if(search&&!q.includes(search))return false;if(filter==='selected'&&!o.selected)return false;if(filter==='available'&&(!o.available||o.selected))return false;if(filter==='incompatible'&&o.available)return false;return true});el('proRows').innerHTML=rows.map(o=>{const status=o.selected?'Selected':o.available?'Available':o.disabledReason||'Incompatible';const type=catalog.groups.find(g=>g.code===o.group)?.max===1?'radio':'checkbox';return`<tr class="${o.selected?'selected':''} ${!o.available&&!o.selected&&!canReplaceSingleSelection(o)?'incompatible':''}" data-code="${o.code}"><td class="select-col"><input class="row-select" type="${type}" ${o.selected?'checked':''} ${!o.available&&!o.selected&&!canReplaceSingleSelection(o)?'disabled':''}></td><td><strong>${esc(o.name)}</strong><span class="option-code">${esc(o.code)}</span></td><td>${esc(groupName(o.group))}</td><td><span class="status-pill">${esc(status)}</span></td><td class="money">${money(o.price)}</td><td class="money">${o.selected?money(o.price):'—'}</td></tr>`}).join('');el('proEmpty').style.display=rows.length?'none':'block';el('proRows').querySelectorAll('tr').forEach(tr=>{tr.onclick=e=>{if(e.target.disabled)return;toggle(tr.dataset.code)}})}
 function groupName(code){return catalog.groups.find(g=>g.code===code)?.label||code}
-async function toggle(code){const o=result.options.find(x=>x.code===code);if(!o||(!o.available&&!o.selected))return;const g=catalog.groups.find(x=>x.code===o.group);if(g?.max===1){const groupCodes=result.options.filter(x=>x.group===o.group).map(x=>x.code);selected=selected.filter(x=>!groupCodes.includes(x));if(!o.selected||g.min===1)selected.push(code)}else selected=o.selected?selected.filter(x=>x!==code):[...selected,code];await evaluate()}
+async function toggle(code){
+  const option=result.options.find(item=>item.code===code);
+  if(!option)return;
+  const single=isSingleSelectGroup(option.group);
+  if(!option.available&&!option.selected&&!single)return;
+  if(single){
+    const groupCodes=catalog.options.filter(item=>item.group===option.group).map(item=>item.code);
+    selected=selected.filter(item=>!groupCodes.includes(item));
+    selected.push(code);
+  }else{
+    selected=option.selected?selected.filter(item=>item!==code):[...selected,code];
+  }
+  selected=normalizeSingleSelectGroups(selected);
+  await evaluate();
+}
 function discountChanged(){discounts={boatPct:Number(el('proBoatDiscount').value)||0,accessoriesPct:Number(el('proAccDiscount').value)||0};evaluate()}
 function renderTotals(){const p=result.pricing;el('proBoat').textContent=money(p.boatSubtotal);el('proAccessories').textContent=money(p.accessoriesSubtotal);el('proDiscounts').textContent='-'+money(p.discountTotal);el('proTotal').textContent=money(p.netTotal)}
 function payload(){return{configurationName:el('proConfig').value.trim(),customer:{firstName:el('proFirst').value.trim(),lastName:el('proLast').value.trim(),company:el('proCompany').value.trim()},modelCode:'BS120OB',catalogVersion:catalog.model.catalogVersion,selectedOptions:selected,discounts,pricingSnapshot:result.pricing}}
