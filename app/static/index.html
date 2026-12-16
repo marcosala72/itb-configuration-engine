@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Novamarine BS 120 Configurator</title>
   <link rel="stylesheet" href="/static/style.css?v=20261127112402">
+  <link rel="stylesheet" href="/static/guided-ai.css?v=20261216-docked">
+  <link rel="stylesheet" href="/static/guided-ai-layout-b.css?v=20261216-b1">
 </head>
 <body>
   <section id="welcome" class="welcome" aria-label="Welcome">
@@ -35,16 +37,32 @@
       <div class="model-mark"><span>BLACK SHIVER</span><strong>120</strong><small>OUTBOARD</small></div>
       <div class="topbar-tools">
         <span class="engine-label">ITB CONFIGURATION ENGINE</span><button id="professionalSwitch" class="text-action" type="button">PROFESSIONAL</button>
+        <button id="guidedAiOpen" class="guided-ai-launch text-action" type="button" aria-controls="guidedAiPanel" aria-expanded="false">AI assistant</button>
         <div class="language-switch" role="group" aria-label="Language"><button id="langEN" type="button" class="active">EN</button><button id="langIT" type="button">IT</button></div>
       </div>
     </header>
 
-    <div class="workspace">
+    <div class="workspace" id="guidedWorkspace">
       <aside class="progress-column">
         <div class="progress-heading"><span>PERSONAL CONFIGURATION</span><strong id="progressText">01 / 11</strong></div>
         <nav id="nav"></nav>
         <div class="progress-image"><img src="/static/brand/deck.jpg" alt="Novamarine deck detail"></div>
       </aside>
+
+      <section id="guidedAiPanel" class="guided-ai-panel" data-endpoint="http://127.0.0.1:8001/assistant/chat" aria-labelledby="guidedAiTitle" hidden>
+        <header class="guided-ai-header">
+          <div><small>BLACK SHIVER 120</small><h2 id="guidedAiTitle">AI assistant</h2></div>
+          <button id="guidedAiClose" class="text-action" type="button">Close</button>
+        </header>
+        <div id="guidedAiMessages" class="guided-ai-messages" role="log" aria-live="polite"></div>
+        <p id="guidedAiStatus" class="guided-ai-status" role="status"></p>
+        <form id="guidedAiForm">
+          <label id="guidedAiLabel" for="guidedAiQuestion">Question</label>
+          <textarea id="guidedAiQuestion" required maxlength="1000" rows="2"></textarea>
+          <small id="guidedAiPrivacy">Do not enter customer or personal data.</small>
+          <button id="guidedAiSend" class="guided-ai-primary" type="submit">Send</button>
+        </form>
+      </section>
 
       <main class="catalog-column">
         <div class="section-top">
@@ -79,7 +97,9 @@
       </aside>
     </div>
   </div>
-  <script src="/static/app.js?v=20261127093639"></script>
+  <script src="/static/app.js?v=20261216-guided-ai"></script>
   <script src="/static/luxury.js?v=20261201103102"></script>
-<script src="/static/guided-resume.js?v=20261201103102"></script></body>
+  <script src="/static/guided-resume.js?v=20261201103102"></script>
+  <script src="/static/guided-ai.js?v=20261216-docked"></script>
+</body>
 </html>

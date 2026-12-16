@@ -5,6 +5,10 @@ let selected = [];
 let discounts = { boatPct: 0, accessoriesPct: 0 };
 let currentSavedCode = null;
 let uiLanguage = localStorage.getItem('itb-ui-language') || 'EN';
+let guidedRevision = 0;
+let guidedEvaluationSequence = 0;
+let guidedEvaluationPending = false;
+let guidedEvaluationReady = false;
 
 const I18N = {
   EN: {
@@ -95,10 +99,12 @@ function wire() {
 }
 
 function setLanguage(language) {
+  if (uiLanguage !== language) guidedRevision++;
   uiLanguage = language;
   localStorage.setItem('itb-ui-language', language);
   applyStaticTranslations();
   if (result) render();
+  notifyGuidedConfiguration();
 }
 
 function setLabel(id, text) {
@@ -137,9 +143,85 @@ function onDiscountChange(event) {
   evaluate();
 }
 
-async function evaluate() {
-  result = await api('/api/v1/configurations/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modelCode:'BS120OB',selectedOptions:selected,discounts})});
-  render();
+function notifyGuidedConfiguration() {
+  updateSaveValidation();
+  window.dispatchEvent(new Event('guided-configuration-change'));
+}
+
+function readGuidedAiSnapshot() {
+  if (!catalog || !guidedEvaluationReady || guidedEvaluationPending) return null;
+  return {
+    modelCode: catalog.model.code,
+    selectedOptions: [...selected],
+    discounts: { boatPct: discounts.boatPct, accessoriesPct: discounts.accessoriesPct },
+    language: uiLanguage,
+    revision: String(guidedRevision),
+  };
+}
+
+function sameGuidedOptions(actual, expected) {
+  if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+  const unique = new Set(actual);
+  return unique.size === expected.length && expected.every(code => unique.has(code));
+}
+
+async function applyGuidedAiProposal(proposal) {
+  const snapshot = readGuidedAiSnapshot();
+  if (!snapshot || snapshot.revision !== proposal.revision) throw new Error('STALE_SNAPSHOT');
+  if (proposal.kind !== 'propose_configuration' || proposal.confirmable !== true || proposal.valid !== true ||
+      proposal.modelCode !== snapshot.modelCode || proposal.catalogVersion !== catalog.model.catalogVersion ||
+      !sameGuidedOptions(proposal.originalSelections, snapshot.selectedOptions) ||
+      !Array.isArray(proposal.candidateSelections) ||
+      new Set(proposal.candidateSelections).size !== proposal.candidateSelections.length ||
+      proposal.candidateSelections.some(code => !catalog.options.some(option => option.code === code))) {
+    throw new Error('INVALID_PROPOSAL');
+  }
+  await evaluate(proposal);
+  return readGuidedAiSnapshot();
+}
+
+async function evaluate(proposal) {
+  const applying = proposal !== undefined;
+  const sequence = ++guidedEvaluationSequence;
+  if (!applying) {
+    guidedRevision++;
+    guidedEvaluationReady = false;
+  }
+  const revision = guidedRevision;
+  const candidate = [...(applying ? proposal.candidateSelections : selected)];
+  const currentDiscounts = { ...discounts };
+  guidedEvaluationPending = true;
+  notifyGuidedConfiguration();
+  try {
+    const next = await api('/api/v1/configurations/evaluate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modelCode: catalog.model.code, selectedOptions: candidate, discounts: currentDiscounts }),
+    });
+    if (sequence !== guidedEvaluationSequence || applying && revision !== guidedRevision) {
+      if (applying) throw new Error('STALE_SNAPSHOT');
+      return;
+    }
+    if (applying) {
+      if (next.valid !== true || next.modelCode !== proposal.modelCode || next.catalogVersion !== proposal.catalogVersion ||
+          !sameGuidedOptions(next.selectedOptions, candidate)) throw new Error('INVALID_PROPOSAL');
+      guidedRevision++;
+    }
+    selected = [...next.selectedOptions];
+    result = next;
+    guidedEvaluationReady = true;
+    render();
+  } catch (error) {
+    if (applying) throw error;
+    if (sequence === guidedEvaluationSequence) {
+      const area = document.querySelector('#errors');
+      if (area) area.textContent = uiLanguage === 'IT' ? 'Valutazione CPQ non riuscita.' : 'CPQ evaluation failed.';
+    }
+  } finally {
+    if (sequence === guidedEvaluationSequence) {
+      guidedEvaluationPending = false;
+      notifyGuidedConfiguration();
+    }
+  }
 }
 
 function toggle(code) {
@@ -209,9 +291,9 @@ function renderSummary(){
 }
 
 function requiredFields(){return[{id:'firstName',message:t('requiredFirst')},{id:'lastName',message:t('requiredLast')},{id:'configurationName',message:t('requiredConfig')}];}
-function updateSaveValidation(){let valid=true;requiredFields().forEach(({id})=>{const input=document.querySelector('#'+id);const empty=!input.value.trim();input.classList.toggle('field-invalid',empty&&input.dataset.touched==='true');valid=valid&&!empty;});document.querySelector('#saveServer').disabled=!valid;document.querySelector('#generatePdf').disabled=!valid;}
+function updateSaveValidation(){let valid=true;requiredFields().forEach(({id})=>{const input=document.querySelector('#'+id);const empty=!input.value.trim();input.classList.toggle('field-invalid',empty&&input.dataset.touched==='true');valid=valid&&!empty;});document.querySelector('#saveServer').disabled=!valid||guidedEvaluationPending||!guidedEvaluationReady;document.querySelector('#generatePdf').disabled=!valid||guidedEvaluationPending||!guidedEvaluationReady;}
 function validateFields(){let first=null;requiredFields().forEach(({id,message})=>{const input=document.querySelector('#'+id);input.dataset.touched='true';const empty=!input.value.trim();input.classList.toggle('field-invalid',empty);let error=document.querySelector('#'+id+'-error');if(!error){error=document.createElement('span');error.id=id+'-error';error.className='field-error';input.insertAdjacentElement('afterend',error);}error.textContent=empty?message:'';if(empty&&!first)first=input;});updateSaveValidation();if(first)first.focus();return!first;}
-function payload(){if(!validateFields())throw new Error('VALIDATION_FIELDS');return{configurationName:document.querySelector('#configurationName').value.trim(),customer:{firstName:document.querySelector('#firstName').value.trim(),lastName:document.querySelector('#lastName').value.trim(),company:document.querySelector('#company').value.trim()},modelCode:'BS120OB',catalogVersion:catalog.model.catalogVersion,selectedOptions:selected,discounts,pricingSnapshot:result.pricing};}
+function payload(){if(guidedEvaluationPending||!guidedEvaluationReady)throw new Error(uiLanguage==='IT'?'Attendi la valutazione CPQ.':'Wait for the CPQ evaluation.');if(!validateFields())throw new Error('VALIDATION_FIELDS');return{configurationName:document.querySelector('#configurationName').value.trim(),customer:{firstName:document.querySelector('#firstName').value.trim(),lastName:document.querySelector('#lastName').value.trim(),company:document.querySelector('#company').value.trim()},modelCode:'BS120OB',catalogVersion:catalog.model.catalogVersion,selectedOptions:selected,discounts,pricingSnapshot:result.pricing};}
 
 async function saveOnline(){try{const body=payload();const url=currentSavedCode?`/api/v1/saved-configurations/${encodeURIComponent(currentSavedCode)}`:'/api/v1/saved-configurations';const saved=await api(url,{method:currentSavedCode?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});currentSavedCode=saved.configurationCode;alert(`${t('saved')} ${currentSavedCode}`);await findSaved(false);}catch(e){if(e.message!=='VALIDATION_FIELDS')alert(e.message);}}
 async function generatePdf(){
@@ -420,7 +502,7 @@ function ensureActionFeedback(){
 function showActionFeedback(type,message){const area=ensureActionFeedback();area.className=`action-feedback visible ${type}`;area.textContent=message;}
 function clearActionFeedback(){const area=ensureActionFeedback();area.className='action-feedback';area.textContent='';}
 function requiredFormComplete(){return document.querySelector('#firstName').value.trim()&&document.querySelector('#lastName').value.trim()&&document.querySelector('#configurationName').value.trim();}
-function setSaveBusy(busy){const button=document.querySelector('#saveServer');button.setAttribute('aria-busy',String(busy));button.disabled=busy||!requiredFormComplete();button.innerHTML=busy?'<span class="button-spinner"></span>'+t('saveBusy'):t('saveOnline');}
+function setSaveBusy(busy){const button=document.querySelector('#saveServer');button.setAttribute('aria-busy',String(busy));button.disabled=busy||!requiredFormComplete()||guidedEvaluationPending||!guidedEvaluationReady;button.innerHTML=busy?'<span class="button-spinner"></span>'+t('saveBusy'):t('saveOnline');}
 
 const baseRenderGroup=renderGroup;
 renderGroup=function(){

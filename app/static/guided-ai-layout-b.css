@@ -1,0 +1,122 @@
+/* ITB Guided - variant B. Loaded after guided-ai.css.
+   Layout only: no changes to chat, CPQ, provider or confirmation logic. */
+#guidedWorkspace > #guidedAiPanel[hidden] {
+  display: none !important;
+}
+
+@media (min-width: 901px) {
+  #guidedWorkspace.guided-ai-open {
+    display: grid !important;
+    grid-template-columns: clamp(310px, 23%, 390px) minmax(0, 1fr) clamp(310px, 21%, 355px) !important;
+    grid-template-areas: "assistant catalog summary" !important;
+    grid-template-rows: auto !important;
+    gap: 0 !important;
+    align-items: start !important;
+  }
+  #guidedWorkspace.guided-ai-open > .progress-column {
+    display: none !important;
+  }
+  #guidedWorkspace.guided-ai-open > #guidedAiPanel:not([hidden]) {
+    grid-area: assistant !important;
+    position: sticky !important;
+    inset: auto !important;
+    top: 86px !important;
+    align-self: start !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: calc(100vh - 86px) !important;
+    height: calc(100dvh - 86px) !important;
+    max-height: calc(100dvh - 86px) !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    transform: none !important;
+    border-left: 0 !important;
+    border-right: 1px solid var(--line) !important;
+  }
+  #guidedWorkspace.guided-ai-open > .catalog-column {
+    grid-area: catalog !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+  #guidedWorkspace.guided-ai-open > .summary-column {
+    grid-area: summary !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+  #guidedWorkspace.guided-ai-open > .catalog-column .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1150px) {
+  #guidedWorkspace.guided-ai-open {
+    grid-template-columns: clamp(260px, 27%, 310px) minmax(0, 1fr) clamp(280px, 27%, 320px) !important;
+  }
+  #guidedWorkspace.guided-ai-open > .catalog-column {
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+  }
+}
+@media (min-width: 901px) and (max-width: 1050px) {
+  #guidedWorkspace.guided-ai-open > .catalog-column .cards {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Independent chat scrolling; composer stays available. */
+#guidedWorkspace.guided-ai-open > #guidedAiPanel:not([hidden]) .guided-ai-header,
+#guidedWorkspace.guided-ai-open > #guidedAiPanel:not([hidden]) #guidedAiForm,
+#guidedWorkspace.guided-ai-open > #guidedAiPanel:not([hidden]) #guidedAiStatus {
+  flex: 0 0 auto !important;
+}
+#guidedWorkspace.guided-ai-open #guidedAiMessages {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overflow-wrap: anywhere;
+}
+#guidedWorkspace.guided-ai-open #guidedAiStatus:empty {
+  display: none;
+}
+
+/* Narrow screens: stack rather than squeeze or cover the catalog. */
+@media (max-width: 900px) {
+  #guidedWorkspace.guided-ai-open {
+    display: block !important;
+  }
+  #guidedWorkspace.guided-ai-open > .progress-column {
+    display: none !important;
+  }
+  #guidedWorkspace.guided-ai-open > #guidedAiPanel:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 65vh !important;
+    height: 65dvh !important;
+    max-height: 650px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    transform: none !important;
+  }
+  #guidedWorkspace.guided-ai-open > .catalog-column,
+  #guidedWorkspace.guided-ai-open > .summary-column {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+}
