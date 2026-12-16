@@ -1,0 +1,21 @@
+{
+  "name": "@itb/cpq-assistant-v1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "exports": "./index.ts",
+  "scripts": {
+    "test": "node --test assistant.test.ts guided-http.test.ts groq-quota.test.ts",
+    "start": "node cli.ts",
+    "web": "node server.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/groq": "4.0.96",
+    "@ai-sdk/openai-compatible": "3.0.106",
+    "ai": "7.1.6",
+    "zod": "4.6.7"
+  }
+}

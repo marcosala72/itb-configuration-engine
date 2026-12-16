@@ -146,3 +146,53 @@ def generate_saved_quote_pdf(code: str):
         media_type='application/pdf',
         headers={'Content-Disposition': f'attachment; filename="{code}.pdf"'},
     )
+# AI assistant proxy
+import os
+import httpx
+from fastapi import Request
+
+@app.post('/assistant/chat')
+async def assistant_chat(request: Request):
+    if os.getenv('ITB_ASSISTANT_ENABLED', 'false') != 'true':
+        return Response(
+            content='{"code":"ASSISTANT_DISABLED"}',
+            status_code=503,
+            media_type='application/json',
+        )
+
+    if request.headers.get('content-type', '').split(';')[0].strip().lower() != 'application/json':
+        raise HTTPException(status_code=415)
+
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 32768:
+            raise HTTPException(status_code=413)
+        body.extend(chunk)
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=112.0,
+            follow_redirects=False,
+            trust_env=False,
+        ) as client:
+            upstream = await client.post(
+                'http://127.0.0.1:8001/assistant/chat',
+                content=bytes(body),
+                headers={
+                    'Content-Type': 'application/json',
+                    'Origin': 'http://127.0.0.1:8000',
+                },
+            )
+
+        return Response(
+            content=upstream.content,
+            status_code=upstream.status_code,
+            media_type='application/json',
+            headers={'Cache-Control': 'no-store'},
+        )
+    except httpx.RequestError:
+        return Response(
+            content='{"code":"ASSISTANT_UNAVAILABLE"}',
+            status_code=503,
+            media_type='application/json',
+        )

@@ -1,0 +1,15 @@
+.git
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.coverage
+htmlcov
+**/node_modules
+**/.env
+**/.env.*
+.sf
+.backup-persistence-*
+.vscode
+.idea
+**/*.log
